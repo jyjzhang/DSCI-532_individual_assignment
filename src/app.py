@@ -5,10 +5,6 @@ import pandas as pd
 from shapely import wkt
 from ipywidgets import HTML
 
-from .charts.accessibility_pie import create_accessibility_pie_chart
-from .charts.clientele_bar_chart import make_clientele_bar_chart
-from .charts.occupancy_line_chart import make_occupancy_line_chart
-
 clean_df = pd.read_csv(
     "data/processed/clean-non-market-housing.csv",
     dtype={"Occupancy Year": "Int64"}
@@ -45,15 +41,6 @@ app_ui = ui.page_sidebar(
             operator_choices,
             multiple=True
         ),
-        ui.input_checkbox("input_occupied", "Include Unoccupied Projects", True),
-        ui.input_slider(
-                id="input_year",
-                label="Occupancy Year",
-                min=clean_df["Occupancy Year"].min(),
-                max=clean_df["Occupancy Year"].max(),
-                value=[clean_df["Occupancy Year"].min(), clean_df["Occupancy Year"].max()],
-                sep=""
-            ),
         title="Filters",
         bg="#f8f8f8",
     ),
@@ -69,53 +56,17 @@ app_ui = ui.page_sidebar(
         justify-content: center;
         padding: 1rem 0.75rem 0.5rem 0.75rem;
     }
-
-    .accessibility-chart-wrap {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        justify-content: center;
-    }
-
-    #accessibility_pie_chart,
-    #accessibility_pie_chart .vega-embed {
-        width: 100% !important;
-        height: 100% !important;
-    }
     """),
     ui.layout_columns(
         ui.layout_columns(
-            ui.layout_columns(
-                ui.value_box(
+            ui.value_box(
                 title="Total Projects",
                 value=ui.output_text("total_count"),
-                ),
-                ui.card(
-                    ui.card_header("Clientele Bar Chart"),
-                    output_widget("clientele_bar", width="100%", fill=True),
-                    style="overflow: hidden;",
-                ),
-                col_widths=(12, 12),
-                row_heights=(0.7, 2.7),
             ),
-            ui.card(
-                ui.card_header("Occupancy Year Line Chart"),
-                output_widget("occupancy_line", width="100%", fill=True),
-                style="overflow: hidden;"
-            ),
-            ui.card(
-                ui.div(
-                    output_widget(
-                        "accessibility_pie_chart",
-                        width="100%",
-                        height="100%",
-                        fill=True,
-                    ),
-                    class_="accessibility-chart-wrap",
-                ),
-                class_="accessibility-card",
-            ),
-            col_widths=(4, 5, 3),
+            ui.value_box(
+                    title="Total Units",
+                    value=ui.output_text("total_units"),
+                )
         ),
         ui.layout_columns(
             ui.card(output_widget("map")),
@@ -135,8 +86,6 @@ def server(input, output, session):
     def filtered_df():
         local_area = input.input_local_area()
         operator = input.input_operator()
-        include_unoccupied = input.input_occupied()
-        year_min, year_max = input.input_year()
         status = input.input_status()
 
         if not local_area:
@@ -152,18 +101,7 @@ def server(input, output, session):
             "`Project Status` in @status"
         )
 
-        if include_unoccupied:
-            year_mask = (
-                filtered["Occupancy Year"].isna() |
-                (filtered["Occupancy Year"].between(
-                    year_min, year_max, inclusive="both"))
-            )
-        else:
-            year_mask = filtered["Occupancy Year"].between(
-                year_min, year_max, inclusive="both"
-            )
-
-        return filtered[year_mask]
+        return filtered
 
     @render_widget
     def map():
@@ -182,20 +120,18 @@ def server(input, output, session):
         
         return m
     
-    @render_altair(width="100%", height="100%", fill=True)
-    def accessibility_pie_chart():
-        return create_accessibility_pie_chart(filtered_df())
-    
     @render.text
     def total_count():
         return str(len(filtered_df()))
 
-    @render_altair
-    def clientele_bar():
-        return make_clientele_bar_chart(filtered_df())
+    @render.text
+    def total_units():
+        df = filtered_df()
+        unit_cols = ["Adaptable", "Accessible", "Standard"]
+        if all(c in df.columns for c in unit_cols):
+            total = df[unit_cols].fillna(0).astype(float).sum().sum()
+            return f"{int(total):,}"
+        return "0"
 
-    @render_altair
-    def occupancy_line():
-        return make_occupancy_line_chart(filtered_df())
 
 app = App(app_ui, server=server)
