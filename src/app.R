@@ -4,6 +4,7 @@ library(leaflet)
 library(dplyr)
 library(readr)
 library(sf)
+library(tidyr)
 
 clean_df <- read_csv(
   "../data/processed/clean-non-market-housing.csv",
