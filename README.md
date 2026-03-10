@@ -10,13 +10,13 @@ This dashboard displays information regarding non-market housing projects in Van
 
 The dashboard is hosted on Posit Connect. Use the link below to access the live version:
 
-- [Production (for users)](PLACEHOLDRTSASBHJASKHDS)
+- [Production](https://019cd96b-7384-cc3c-6fe3-24396431c65b.share.connect.posit.cloud)
 
 ## Locally Running the Dashboard
 
 ### Cloning the Repository
 
-Clone this GitHub repository and navigate to the project folder using the following commands:
+Clone this GitHub repository and navigate to the project folder using the following commands in the terminal:
 
 ```bash
 git clone https://github.com/jyjzhang/DSCI-532_individual_assignment.git
@@ -25,11 +25,10 @@ cd DSCI-532_individual_assignment
 
 ### Setting Up the Development Environment
 
-Create and activate the development environment using the `environment.yml` file:
+Install the required R packages using the following command in the terminal:
 
 ```bash
-conda env create -f environment.yml
-conda activate individual-assignment
+Rscript requirements.R
 ```
 
 ### Running the Dashboard
@@ -37,5 +36,5 @@ conda activate individual-assignment
 Run the dashboard using Shiny with the following command:
 
 ```bash
-shiny run --reload --launch-browser src.app:app
+Rscript -e "shiny::runApp('src/app.R', launch.browser=TRUE)"
 ```
